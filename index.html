@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <title>Rome Visual Planner</title>
+    <style>
+        /* --- Main Layout & Typography --- */
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            overflow: hidden;
+            background-color: #f8f9fa;
+            color: #333;
+        }
+        #app-container {
+            display: flex;
+            height: 100vh;
+        }
+        #control-panel {
+            width: 380px;
+            padding: 25px;
+            background-color: #ffffff;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.08);
+            z-index: 10;
+            overflow-y: auto;
+        }
+        #map-container {
+            flex-grow: 1;
+        }
+        h1 {
+            font-size: 28px;
+            color: #1a1a1a;
+            margin-top: 0;
+        }
+        h3 {
+            font-size: 18px;
+            color: #444;
+            border-bottom: 2px solid #e0e0e0;
+            padding-bottom: 8px;
+            margin-top: 25px;
+        }
+        /* --- Input Fields --- */
+        #trip-details, #travel-summary {
+            margin-bottom: 20px;
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+        }
+        #trip-details label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        #trip-details input {
+            width: 95%;
+            padding: 8px;
+            margin-bottom: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        /* --- Itinerary List & Buttons --- */
+        #itinerary-list {
+            list-style: none;
+            padding: 0;
+        }
+        #itinerary-list li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 5px;
+            background-color: #e9ecef;
+        }
+        #itinerary-list li button {
+            background: none;
+            border: none;
+            font-size: 18px;
+            color: #888;
+            cursor: pointer;
+            padding: 5px;
+            transition: color 0.2s;
+        }
+        #itinerary-list li button:hover {
+            color: #d90429;
+        }
+        #reset-btn {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 15px;
+            background-color: #d90429;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        #reset-btn:hover {
+            background-color: #b2001f;
+        }
+        /* --- Cost Summary & Recommendation --- */
+        #cost-summary p {
+            font-size: 16px;
+            line-height: 1.6;
+        }
+        #cost-summary span {
+            font-weight: bold;
+        }
+        #recommendation {
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 18px;
+        }
+        /* --- Info Box Styling --- */
+        #info-box {
+            margin-top: 30px;
+            padding: 15px;
+            background-color: #e6f7ff;
+            border-left: 4px solid #007bff;
+            border-radius: 4px;
+        }
+        #info-box h4 {
+            margin-top: 0;
+            color: #0056b3;
+        }
+        #info-box p {
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        /* --- Travel Mode Selector --- */
+        #travel-mode-selector {
+            margin-bottom: 10px;
+        }
+        #travel-mode-selector label {
+            margin-right: 15px;
+            font-size: 14px;
+        }
+        /* --- Custom Marker Labels --- */
+        .marker-label {
+            background-color: rgba(255, 255, 255, 0.85);
+            border: none;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+            border-radius: 4px;
+            padding: 5px 8px;
+            font-size: 14px;
+            font-weight: bold;
+            color: #333;
+            white-space: nowrap;
+        }
+        /* --- Custom Photo Icons --- */
+        .photo-icon {
+            background-color: white;
+            border: 3px solid #007bff; /* Default blue border */
+            border-radius: 50%;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .photo-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .photo-icon.selected {
+            border-color: #d90429; /* Red border for selected */
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app-container">
+        <div id="control-panel">
+            <h1>Rome Visual Planner</h1>
+            <div id="trip-details">
+                <label for="trip-days">Number of days in Rome:</label>
+                <input type="number" id="trip-days" value="3" min="1">
+                <br>
+                <label for="transport-trips">Daily public transport trips:</label>
+                <input type="number" id="transport-trips" value="4" min="0">
+            </div>
+
+            <div id="travel-summary">
+                <h3>Travel Logistics</h3>
+                <div id="travel-mode-selector">
+                    <label><input type="radio" name="travel-mode" value="walking" checked> Walking</label>
+                    <label><input type="radio" name="travel-mode" value="driving"> Driving</label>
+                </div>
+                <ul id="route-breakdown"></ul>
+                <p><strong>Total Distance: <span id="total-distance">0</span> km</strong></p>
+                <p><strong>Total Time: <span id="total-time">0</span> minutes</strong></p>
+            </div>
+
+            <h3>Your Itinerary</h3>
+            <button id="reset-btn">Reset Itinerary</button>
+            <ul id="itinerary-list"></ul>
+
+            <div id="cost-summary">
+                <h3>Cost Comparison</h3>
+                <p>Individual Total: €<span id="individual-total">0</span></p>
+                <p style="font-size: 0.9em; color: #555;">(Includes best transport option: <span id="transport-recommendation"></span>)</p>
+                <p>Roma Pass Total: €<span id="pass-total">0</span></p>
+                <p>OMNIA Card Total: €<span id="omnia-total">0</span></p>
+                <h3 id="recommendation"></h3>
+            </div>
+            
+            <div id="info-box">
+                <h4>💡 Is the OMNIA Card Worth It?</h4>
+                <p>The OMNIA Card's value is in maximum convenience. It's a good deal if you plan to visit the <strong>Vatican Museums</strong> and also want a <strong>hop-on-hop-off bus tour</strong>.</p>
+                <p>For most other tourists, the <strong>Roma Pass</strong> combined with a separate Vatican ticket is often the cheaper choice.</p>
+            </div>
+        </div>
+        <div id="map-container"></div>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="main.js"></script>
+
+</body>
+</html>

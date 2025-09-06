@@ -1,0 +1,1 @@
+const MAPBOX_ACCESS_TOKEN = 'pk.eyJ1Ijoic3lscGhzIiwiYSI6ImNtZjc4Z3R2dzBxbXYycXEzdXk3MGVpNzcifQ.RkZdtaM77VL8VeaVWbvEvg';
